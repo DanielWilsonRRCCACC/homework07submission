@@ -10,10 +10,17 @@ from flask import render_template, redirect, url_for, request
 from app.forms import MyForm
 import requests
 
-# TODO: incorporate reCaptcha to this page
 @app.route('/', methods=['GET','POST'])
 def index():
     form = MyForm()
     if form.validate_on_submit():
-        return 'Humm... It is still not clear if you are a human or a bot!'
+        token = request.form.get('g-recaptcha-response')
+        verify = requests.post('https://www.google.com/recaptcha/api/siteverify', data={
+            'secret': app.config['RECAPTCHA_PRIVATE_KEY'],
+            'response': token
+        }).json()
+        if verify.get('success'):
+            return f'Welcome, {form.name.data}! You have been verified as a human.'
+        else:
+            return 'reCAPTCHA verification failed. Are you a bot?'
     return render_template('index.html', form=form)
